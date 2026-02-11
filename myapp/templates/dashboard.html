@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Agentic | Analytics Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;800&family=Rajdhani:wght@300;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root { --primary: #00f3ff; --bg-deep: #050510; --glass: rgba(20, 20, 35, 0.7); --border: rgba(255, 255, 255, 0.1); }
+        body { margin: 0; font-family: 'Rajdhani', sans-serif; background: radial-gradient(circle at top, #1a1a2e 0%, #050510 60%); color: #fff; display: flex; height: 100vh; }
+
+        /* SIDEBAR */
+        .sidebar { width: 260px; background: rgba(0,0,0,0.6); border-right: 1px solid var(--border); padding: 25px; display: flex; flex-direction: column; backdrop-filter: blur(10px); }
+        .brand { font-family: 'Orbitron'; font-size: 22px; color: #fff; margin-bottom: 40px; display: flex; align-items: center; gap: 10px; }
+        .brand span { color: var(--primary); }
+        .nav-item { display: flex; align-items: center; gap: 12px; padding: 12px 15px; color: #888; text-decoration: none; border-radius: 8px; margin-bottom: 8px; transition:0.3s; font-weight: 500; }
+        .nav-item:hover, .nav-item.active { background: rgba(0,243,255,0.1); color: var(--primary); border: 1px solid rgba(0,243,255,0.3); box-shadow: 0 0 15px rgba(0,243,255,0.1); }
+
+        /* MAIN */
+        .main { flex: 1; padding: 40px; overflow-y: auto; }
+        .header { display: flex; justify-content: space-between; margin-bottom: 40px; align-items: center; }
+        h1 { font-family: 'Orbitron'; margin: 0; font-size: 32px; letter-spacing: 2px; }
+        .live-badge { background: rgba(0,255,153,0.1); padding: 6px 15px; border-radius: 20px; border: 1px solid #0f0; color: #0f0; font-size: 12px; font-weight: bold; box-shadow: 0 0 10px rgba(0,255,0,0.2); }
+
+        /* STAT CARDS */
+        .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 25px; margin-bottom: 40px; }
+        .card { background: var(--glass); border: 1px solid var(--border); padding: 25px; border-radius: 16px; position: relative; overflow: hidden; transition: transform 0.3s; }
+        .card:hover { transform: translateY(-5px); border-color: var(--primary); }
+        .card h3 { font-family: 'Orbitron'; font-size: 36px; margin: 10px 0; }
+        .card p { margin: 0; color: #aaa; font-size: 12px; letter-spacing: 1px; text-transform: uppercase; }
+        .card::before { content: ''; position: absolute; top:0; left:0; width: 100%; height: 3px; background: linear-gradient(90deg, var(--primary), transparent); }
+
+        /* CHARTS */
+        .charts-section { display: grid; grid-template-columns: 2fr 1fr; gap: 25px; margin-bottom: 40px; }
+        .chart-box { background: var(--glass); border: 1px solid var(--border); padding: 25px; border-radius: 16px; }
+        .chart-header { display: flex; justify-content: space-between; margin-bottom: 20px; }
+        .chart-desc { color: #888; font-size: 12px; max-width: 200px; text-align: right; }
+
+        /* TABLE */
+        .table-box { background: var(--glass); border: 1px solid var(--border); padding: 25px; border-radius: 16px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+        th { text-align: left; color: #888; font-size: 12px; padding: 15px; border-bottom: 1px solid var(--border); }
+        td { padding: 15px; border-bottom: 1px solid rgba(255,255,255,0.05); font-size: 14px; }
+        .pos { color: #00ff99; } .neg { color: #ff4444; }
+    </style>
+</head>
+<body>
+    <nav class="sidebar">
+        <div class="brand"><span>//</span> AGENTIC AI</div>
+        <a href="{% url 'home' %}" class="nav-item">📡 Individual Analysis</a>
+        <a href="{% url 'dashboard' %}" class="nav-item active">📊 Global Dashboard</a>
+        <a href="{% url 'employee' %}" class="nav-item">👥 Employee Batch</a>
+    </nav>
+
+    <div class="main">
+        <div class="header">
+            <div>
+                <h1>PERFORMANCE ANALYTICS</h1>
+                <div style="color:#888; margin-top:5px;">Real-time AI Sentiment & Quality Monitoring</div>
+            </div>
+            <div class="live-badge">● SYSTEM ONLINE</div>
+        </div>
+
+        <div class="stats-grid">
+            <div class="card"><p>Total Calls</p><h3>{{ total_calls }}</h3></div>
+            <div class="card"><p>Avg Score</p><h3 class="{% if avg_score >= 70 %}pos{% else %}neg{% endif %}">{{ avg_score }}</h3></div>
+            <div class="card"><p>Processing Speed</p><h3 class="pos">0.8s</h3></div>
+            <div class="card"><p>Critical Alerts</p><h3 class="neg">3</h3></div>
+        </div>
+
+        <div class="charts-section">
+            <div class="chart-box">
+                <div class="chart-header">
+                    <h4 style="font-family:'Orbitron'; margin:0;">QUALITY TREND LINE</h4>
+                    <div class="chart-desc">Tracking agent performance over the last 15 calls.</div>
+                </div>
+                <canvas id="scoreChart" height="120"></canvas>
+            </div>
+
+            <div class="chart-box">
+                <div class="chart-header">
+                    <h4 style="font-family:'Orbitron'; margin:0;">SENTIMENT SPLIT</h4>
+                </div>
+                <canvas id="sentChart" height="200"></canvas>
+                <div style="margin-top:20px; text-align:center; font-size:12px; color:#aaa;">
+                    Positive interactions are dominating this week's trends.
+                </div>
+            </div>
+        </div>
+
+        <div class="table-box">
+            <h4 style="font-family:'Orbitron'; margin:0 0 10px 0;">RECENT AI DECISIONS</h4>
+            <table>
+                <thead><tr><th>CALL ID</th><th>CUSTOMER</th><th>SENTIMENT</th><th>SCORE</th><th>SUPERVISOR NOTE</th></tr></thead>
+                <tbody>
+                    {% for item in recent_activity %}
+                    <tr>
+                        <td style="color:var(--primary); font-weight:bold;">{{ item.call_id }}</td>
+                        <td>{{ item.customer_name|default:"Unknown" }}</td>
+                        <td class="{% if item.sentiment == 'NEGATIVE' %}neg{% else %}pos{% endif %}">{{ item.sentiment }}</td>
+                        <td><span style="border:1px solid #555; padding:2px 8px; border-radius:10px;">{{ item.quality_score }}</span></td>
+                        <td style="color:#888;">{{ item.supervisor_summary|truncatechars:60 }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        // GLOW EFFECT SETUP
+        Chart.defaults.color = '#888';
+        Chart.defaults.font.family = 'Rajdhani';
+
+        const scoreCtx = document.getElementById('scoreChart').getContext('2d');
+        // Create Gradient
+        let gradient = scoreCtx.createLinearGradient(0, 0, 0, 400);
+        gradient.addColorStop(0, 'rgba(0, 243, 255, 0.3)');
+        gradient.addColorStop(1, 'rgba(0, 243, 255, 0)');
+
+        new Chart(scoreCtx, {
+            type: 'line',
+            data: {
+                labels: {{ chart_score_labels|safe }},
+                datasets: [{
+                    label: 'Quality Score',
+                    data: {{ chart_score_data|safe }},
+                    borderColor: '#00f3ff',
+                    backgroundColor: gradient,
+                    borderWidth: 2,
+                    pointBackgroundColor: '#000',
+                    pointBorderColor: '#fff',
+                    pointRadius: 4,
+                    fill: true,
+                    tension: 0.4
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: { legend: { display: false } },
+                scales: {
+                    x: { grid: { display: false } },
+                    y: { grid: { color: 'rgba(255,255,255,0.05)' }, beginAtZero: true }
+                }
+            }
+        });
+
+        const sentCtx = document.getElementById('sentChart').getContext('2d');
+        new Chart(sentCtx, {
+            type: 'doughnut',
+            data: {
+                labels: {{ chart_sent_labels|safe }},
+                datasets: [{
+                    data: {{ chart_sent_counts|safe }},
+                    backgroundColor: ['#00ff99', '#ff4444', '#bc13fe'],
+                    borderWidth: 0,
+                    hoverOffset: 10
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: { legend: { position: 'bottom', labels: { color: '#fff', padding: 20 } } },
+                cutout: '75%'
+            }
+        });
+    </script>
+</body>
+</html>

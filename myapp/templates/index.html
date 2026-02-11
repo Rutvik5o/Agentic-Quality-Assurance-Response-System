@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Agentic Command | Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;800&family=Rajdhani:wght@300;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #00f3ff;
+            --secondary: #bc13fe;
+            --bg-deep: #050510;
+            --panel-bg: rgba(20, 20, 35, 0.6);
+            --border: rgba(255, 255, 255, 0.1);
+            --text-muted: #8892b0;
+        }
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Rajdhani', sans-serif;
+            background: radial-gradient(circle at top, #151530 0, #050510 55%);
+            color: #fff;
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* Loader */
+        #loader {
+            position: fixed;
+            inset: 0;
+            background: radial-gradient(circle at top, #151530 0, #050510 55%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+            transition: opacity 0.8s;
+        }
+        .loader-ring {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            border: 4px solid rgba(255,255,255,0.1);
+            border-top-color: var(--primary);
+            animation: spin 1.2s linear infinite;
+            box-shadow: 0 0 20px rgba(0,243,255,0.5);
+        }
+        .loader-title {
+            margin-top: 20px;
+            font-family: 'Orbitron', sans-serif;
+            letter-spacing: 3px;
+            font-size: 18px;
+        }
+        .loader-sub {
+            margin-top: 8px;
+            font-size: 11px;
+            text-transform: uppercase;
+            color: var(--text-muted);
+        }
+        .loader-bar-wrap {
+            margin-top: 20px;
+            width: 220px;
+            height: 3px;
+            background: #222;
+            overflow: hidden;
+            border-radius: 20px;
+        }
+        .loader-bar {
+            height: 100%;
+            width: 0;
+            background: linear-gradient(90deg, var(--secondary), var(--primary));
+            animation: loadBar 1.8s ease-in-out forwards;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        @keyframes loadBar {
+            to { width: 100%; }
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: 260px;
+            background: rgba(0,0,0,0.55);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            padding: 20px;
+            backdrop-filter: blur(14px);
+            position: relative;
+        }
+        .brand {
+            font-family: 'Orbitron';
+            font-size: 20px;
+            color: var(--primary);
+            margin-bottom: 30px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .brand-badge {
+            width: 10px;
+            height: 10px;
+            background: var(--primary);
+            box-shadow: 0 0 15px var(--primary);
+            border-radius: 50%;
+        }
+        .nav-section-title {
+            font-size: 10px;
+            text-transform: uppercase;
+            color: #555;
+            margin-bottom: 5px;
+        }
+        .nav-item {
+            padding: 10px 12px;
+            margin-bottom: 8px;
+            border-radius: 8px;
+            cursor: pointer;
+            color: var(--text-muted);
+            transition: 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            text-decoration: none;
+            font-size: 13px;
+        }
+        .nav-item span.icon {
+            width: 20px;
+            text-align: center;
+        }
+        .nav-item:hover,
+        .nav-item.active {
+            background: rgba(0, 243, 255, 0.12);
+            color: var(--primary);
+            border: 1px solid rgba(0, 243, 255, 0.25);
+        }
+        .sidebar-footer {
+            margin-top: auto;
+            padding-top: 15px;
+            border-top: 1px solid var(--border);
+            font-size: 10px;
+        }
+
+        .main-content {
+            flex: 1;
+            padding: 24px 30px;
+            overflow-y: auto;
+            position: relative;
+        }
+
+        .page-title {
+            font-family: 'Orbitron';
+            font-size: 18px;
+            margin-bottom: 4px;
+            letter-spacing: 1px;
+        }
+        .page-subtitle {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-bottom: 18px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 18px;
+            margin-bottom: 24px;
+        }
+        .stat-card {
+            background: var(--panel-bg);
+            border: 1px solid var(--border);
+            padding: 16px 18px;
+            border-radius: 12px;
+            position: relative;
+            overflow: hidden;
+        }
+        .stat-card p {
+            margin: 0;
+            color: var(--text-muted);
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .stat-card h3 {
+            font-size: 26px;
+            margin: 4px 0;
+            font-family: 'Orbitron';
+        }
+        .stat-card small {
+            font-size: 10px;
+            color: #555;
+        }
+        .stat-card::after {
+            content: "";
+            position: absolute;
+            top: -10px;
+            right: -10px;
+            width: 60px;
+            height: 60px;
+            background: radial-gradient(circle, var(--primary), transparent);
+            opacity: 0.12;
+        }
+
+        .charts-container {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 18px;
+            margin-bottom: 28px;
+        }
+        .chart-panel {
+            background: var(--panel-bg);
+            border: 1px solid var(--border);
+            padding: 18px;
+            border-radius: 12px;
+        }
+        .chart-panel h4 {
+            margin: 0 0 10px 0;
+            font-family: 'Orbitron';
+            color: var(--text-muted);
+            font-size: 12px;
+            letter-spacing: 1px;
+        }
+
+        .workspace-grid {
+            display: grid;
+            grid-template-columns: 1.1fr 1.3fr;
+            gap: 24px;
+        }
+
+        .glass-panel {
+            background: var(--panel-bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+        }
+
+        input,
+        textarea,
+        select {
+            width: 100%;
+            background: #000;
+            border: 1px solid #333;
+            color: #fff;
+            padding: 9px 10px;
+            border-radius: 6px;
+            margin-top: 5px;
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 13px;
+        }
+        input:focus,
+        textarea:focus,
+        select:focus {
+            border-color: var(--primary);
+            outline: none;
+        }
+
+        .btn-neon {
+            width: 100%;
+            padding: 11px;
+            background: var(--primary);
+            color: #000;
+            border: none;
+            font-weight: bold;
+            font-family: 'Orbitron';
+            cursor: pointer;
+            margin-top: 14px;
+            border-radius: 4px;
+            font-size: 12px;
+            letter-spacing: 1px;
+        }
+        .btn-neon:hover {
+            box-shadow: 0 0 20px rgba(0, 243, 255, 0.45);
+        }
+
+        .error-banner {
+            margin-bottom: 12px;
+            padding: 8px 12px;
+            border-radius: 8px;
+            border: 1px solid #ff5555;
+            background: rgba(255, 60, 80, 0.1);
+            font-size: 12px;
+        }
+
+        .history-strip {
+            margin-top: 20px;
+            font-size: 11px;
+            color: var(--text-muted);
+        }
+        .history-list {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 6px;
+        }
+        .history-pill {
+            padding: 6px 10px;
+            border-radius: 20px;
+            border: 1px solid var(--border);
+            background: rgba(0,0,0,0.5);
+            font-size: 11px;
+        }
+        .clear-history-btn {
+            margin-top: 8px;
+            background: transparent;
+            border: 1px solid #444;
+            color: #777;
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 10px;
+            cursor: pointer;
+        }
+        .clear-history-btn:hover {
+            border-color: #f55;
+            color: #f88;
+        }
+
+        ::-webkit-scrollbar { width: 7px; }
+        ::-webkit-scrollbar-track { background: #000; }
+        ::-webkit-scrollbar-thumb {
+            background: linear-gradient(var(--secondary), var(--primary));
+            border-radius: 4px;
+        }
+
+        @media (max-width: 1024px) {
+            .stats-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+            .charts-container {
+                grid-template-columns: 1fr;
+            }
+            .workspace-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+        @media (max-width: 768px) {
+            body {
+                flex-direction: column;
+            }
+            .sidebar {
+                width: 100%;
+                flex-direction: row;
+                align-items: center;
+                overflow-x: auto;
+            }
+            .main-content {
+                height: calc(100vh - 80px);
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div id="loader">
+    <div class="loader-ring"></div>
+    <div class="loader-title">AGENTIC CORE</div>
+    <div class="loader-sub">initializing qa agents &amp; charts</div>
+    <div class="loader-bar-wrap">
+        <div class="loader-bar"></div>
+    </div>
+</div>
+
+<nav class="sidebar">
+    <div class="brand">
+        <div class="brand-badge"></div>
+        AGENTIC CORE
+    </div>
+
+    <div class="nav-group">
+        <div class="nav-section-title">overview</div>
+        <a href="{% url 'home' %}" class="nav-item active">
+            <span class="icon">📊</span>
+            <span>Dashboard &amp; Individual</span>
+        </a>
+    </div>
+
+    <div class="nav-group" style="margin-top: 12px;">
+        <div class="nav-section-title">modes</div>
+        <a href="{% url 'employee' %}" class="nav-item">
+            <span class="icon">👥</span>
+            <span>Employee Batch Mode</span>
+        </a>
+    </div>
+
+    <div class="sidebar-footer">
+        <div style="color:#666;">SERVER STATUS: ONLINE</div>
+        <div style="color:#0f0;">● CONNECTED</div>
+    </div>
+</nav>
+
+<div class="main-content">
+
+    <div class="page-title">Live Quality Dashboard</div>
+    <div class="page-subtitle">Real-time agentic analysis of customer interactions</div>
+
+    {% if error %}
+    <div class="error-banner">
+        {{ error }}
+    </div>
+    {% endif %}
+
+    <div class="stats-grid">
+        <div class="stat-card">
+            <p>Total Calls Analyzed</p>
+            <h3>{{ total_calls|default:0 }}</h3>
+            <small>lifetime</small>
+        </div>
+        <div class="stat-card">
+            <p>Average Quality Score</p>
+            <h3 style="color: {% if avg_score < 70 %}#ff4444{% else %}#00ff99{% endif %};">
+                {{ avg_score|default:0 }}
+            </h3>
+            <small>all agents</small>
+        </div>
+        <div class="stat-card">
+            <p>Critical Alerts</p>
+            <h3 style="color:#ff0055;">3</h3>
+            <small>last 24h (demo)</small>
+        </div>
+        <div class="stat-card">
+            <p>Agent Efficiency</p>
+            <h3>94%</h3>
+            <small>rolling 7 days (demo)</small>
+        </div>
+    </div>
+
+    <div class="charts-container">
+        <div class="chart-panel">
+            <h4>Quality Trend (Last Calls)</h4>
+            <canvas id="scoreChart" height="110"></canvas>
+        </div>
+        <div class="chart-panel">
+            <h4>Sentiment Distribution</h4>
+            <canvas id="sentimentChart" height="110"></canvas>
+        </div>
+    </div>
+
+    <h2 style="font-family:'Orbitron'; margin-bottom: 14px; font-size: 16px;">
+        Real-Time Individual Analysis
+    </h2>
+
+    <div class="workspace-grid">
+
+        <div class="glass-panel">
+            <h3 style="color:var(--primary); margin-top:0; font-size:13px; text-transform:uppercase;">
+                // Call Ingestion
+            </h3>
+            <form method="post" enctype="multipart/form-data">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="analyze">
+                <label>Call Reference</label>
+                <input type="text" name="call_id" value="{{ form_data.call_id|default:'AIDTM-NEW' }}">
+
+                <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px; margin-top:10px;">
+                    <div>
+                        <label>Customer Name</label>
+                        <input type="text" name="customer_name" value="{{ form_data.customer_name }}">
+                    </div>
+                    <div>
+                        <label>Email</label>
+                        <input type="text" name="customer_email" value="{{ form_data.customer_email }}">
+                    </div>
+                </div>
+
+                <label style="margin-top:10px; display:block;">Input Type</label>
+                <select name="channel">
+                    <option value="text" {% if form_data.channel == 'text' %}selected{% endif %}>Text Transcript</option>
+                    <option value="audio" {% if form_data.channel == 'audio' %}selected{% endif %}>Audio File (WAV/MP3)</option>
+                </select>
+
+                <div style="margin-top:10px;">
+                    <label>Upload Audio</label>
+                    <input type="file" name="audio_file">
+                </div>
+
+                <textarea name="transcript" placeholder="Paste transcript here..." style="height:110px; margin-top:10px;">
+{{ form_data.transcript }}</textarea>
+
+                <button type="submit" class="btn-neon">INITIATE ANALYSIS</button>
+            </form>
+
+            <div class="history-strip">
+                Recent decisions:
+                <div class="history-list">
+                    {% for h in history %}
+                    <div class="history-pill">
+                        {{ h.call_id }} • {{ h.sentiment }} • {{ h.quality_score }}
+                    </div>
+                    {% empty %}
+                    <span>No past calls yet.</span>
+                    {% endfor %}
+                </div>
+                {% if history %}
+                <form method="post" style="margin-top:4px;">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="clear_history">
+                    <button type="submit" class="clear-history-btn">Clear history</button>
+                </form>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="glass-panel">
+            <h3 style="color:var(--secondary); margin-top:0; font-size:13px; text-transform:uppercase;">
+                // Agentic Output
+            </h3>
+
+            {% if result %}
+            <div style="display:flex; justify-content:space-between; margin-bottom:15px; border-bottom:1px solid #333; padding-bottom:10px;">
+                <div>
+                    <div style="font-size:11px; color:#888;">SENTIMENT</div>
+                    <div style="font-size:18px; color: {% if result.sentiment == 'NEGATIVE' %}#ff4444{% else %}#00ff99{% endif %};">
+                        {{ result.sentiment }}
+                    </div>
+                </div>
+                <div>
+                    <div style="font-size:11px; color:#888;">SCORE</div>
+                    <div style="font-size:18px; font-family:'Orbitron'">
+                        {{ result.quality_score }}
+                    </div>
+                </div>
+                <div>
+                    <div style="font-size:11px; color:#888;">DECISION PATH</div>
+                    <div style="font-size:12px; color:var(--primary); max-width:160px; word-wrap:break-word;">
+                        {{ result.agent_path|last }}
+                    </div>
+                </div>
+            </div>
+
+            <div style="background:#000; padding:15px; font-family:'Courier New', monospace; font-size:12px; border-left:2px solid var(--primary); margin-bottom:15px; white-space:pre-wrap;">
+                > SUPERVISOR_NOTE:
+                <br>
+                {{ result.supervisor_summary|linebreaksbr }}
+            </div>
+
+            <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="send_customer_email">
+                <input type="hidden" name="customer_email" value="{{ result.customer_email }}">
+                <input type="hidden" name="customer_name" value="{{ result.customer_name }}">
+                <textarea name="customer_message" style="height:130px; font-family:'Courier New', monospace;">
+{{ result.customer_message }}</textarea>
+                <button type="submit" style="background:transparent; border:1px solid #0f0; color:#0f0; padding:8px 15px; margin-top:10px; cursor:pointer; font-size:11px;">
+                    [ CONFIRM &amp; SEND MAIL ]
+                </button>
+            </form>
+
+            {% else %}
+            <div style="height:220px; display:flex; align-items:center; justify-content:center; color:#444; font-size:13px;">
+                NO ACTIVE ANALYSIS • SUBMIT A CALL ON THE LEFT
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<script>
+    window.addEventListener('load', function () {
+        setTimeout(function () {
+            const ld = document.getElementById('loader');
+            if (ld) {
+                ld.style.opacity = '0';
+                setTimeout(function () {
+                    ld.style.display = 'none';
+                }, 800);
+            }
+        }, 1000);
+    });
+
+    const sentLabels = {{ chart_sent_labels|safe }};
+    const sentCounts = {{ chart_sent_counts|safe }};
+    const scoreLabels = {{ chart_score_labels|safe }};
+    const scoreData = {{ chart_score_data|safe }};
+
+    const scoreCtx = document.getElementById('scoreChart').getContext('2d');
+    new Chart(scoreCtx, {
+        type: 'line',
+        data: {
+            labels: scoreLabels,
+            datasets: [{
+                label: 'Quality Score',
+                data: scoreData,
+                borderColor: '#00f3ff',
+                backgroundColor: 'rgba(0, 243, 255, 0.12)',
+                borderWidth: 2,
+                tension: 0.35,
+                fill: true,
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: { legend: { display: false } },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    grid: { color: '#222' },
+                    ticks: { color: '#777', font: { size: 10 } }
+                },
+                x: {
+                    grid: { display: false },
+                    ticks: { color: '#777', font: { size: 9 } }
+                }
+            }
+        }
+    });
+
+    const sentCtx = document.getElementById('sentimentChart').getContext('2d');
+    new Chart(sentCtx, {
+        type: 'doughnut',
+        data: {
+            labels: sentLabels,
+            datasets: [{
+                data: sentCounts,
+                backgroundColor: ['#00ff99', '#ff4444', '#ffcc00'],
+                borderWidth: 0
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: {
+                    position: 'right',
+                    labels: { color: '#fff', font: { size: 11 } }
+                }
+            }
+        }
+    });
+</script>
+
+</body>
+</html>
